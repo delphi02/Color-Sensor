@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TCS3472 Color Sensor</title>
+<style>
+  :root { --bg:#fff; --fg:#1a1a1a; --muted:#777; --track:#eee; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#161616; --fg:#eee; --muted:#999; --track:#2a2a2a; } }
+  body { font-family: system-ui, sans-serif; background:var(--bg); color:var(--fg); max-width:520px; margin:2rem auto; padding:0 1rem; }
+  h1 { font-size:1.3rem; }
+  #swatch { height:90px; border-radius:12px; border:1px solid var(--track); background:#000; transition:background .4s; }
+  .row { display:flex; align-items:center; gap:.75rem; margin:1rem 0; }
+  .label { width:1.2rem; font-weight:700; }
+  .track { flex:1; height:28px; background:var(--track); border-radius:6px; overflow:hidden; }
+  .bar { height:100%; width:0; transition:width .5s; }
+  .val { width:2.5rem; text-align:right; font-variant-numeric:tabular-nums; }
+  #hex, #status { color:var(--muted); font-size:.9rem; }
+</style>
+</head>
+<body>
+  <h1>TCS3472 color sensor</h1>
+  <div id="swatch"></div>
+  <p id="hex">#------</p>
+
+  <div class="row"><span class="label" style="color:#e53935">R</span><div class="track"><div class="bar" id="br" style="background:#e53935"></div></div><span class="val" id="vr">0</span></div>
+  <div class="row"><span class="label" style="color:#43a047">G</span><div class="track"><div class="bar" id="bg" style="background:#43a047"></div></div><span class="val" id="vg">0</span></div>
+  <div class="row"><span class="label" style="color:#1e88e5">B</span><div class="track"><div class="bar" id="bb" style="background:#1e88e5"></div></div><span class="val" id="vb">0</span></div>
+
+  <p id="status">Waiting for first reading…</p>
+
+<script>
+const $ = id => document.getElementById(id);
+const hex = n => n.toString(16).padStart(2, "0");
+
+async function update() {
+  try {
+    const d = await (await fetch("/latest", { cache: "no-store" })).json();
+    if (d.r === undefined) return;
+    for (const k of ["r", "g", "b"]) {
+      $("b" + k).style.width = (d[k] / 255 * 100) + "%";
+      $("v" + k).textContent = d[k];
+    }
+    $("swatch").style.background = `rgb(${d.r},${d.g},${d.b})`;
+    $("hex").textContent = "#" + hex(d.r) + hex(d.g) + hex(d.b);
+    const age = Math.round((Date.now() - d.time) / 1000);
+    $("status").textContent = `Last reading ${age}s ago (updates every 30 s)`;
+  } catch (e) {
+    $("status").textContent = "Can't reach server";
+  }
+}
+update();
+setInterval(update, 3000);
+</script>
+</body>
+</html>
